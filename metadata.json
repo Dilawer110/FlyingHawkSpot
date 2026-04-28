@@ -1,0 +1,12 @@
+{
+  "name": "HawkSpot",
+  "description": "BIC Display Tracker for field merchandising teams. Track displays, capture photos, and export reports to PowerPoint.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "auth",
+    "database",
+    "storage"
+  ]
+}

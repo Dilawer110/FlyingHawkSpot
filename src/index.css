@@ -1,0 +1,23 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-primary: #1C3D7A;
+  --color-dark: #001840;
+  --color-text-dark: #001840;
+  --color-accent: #4868A8;
+  --color-surface: #F1F5F9;
+  --color-line: rgba(148, 163, 184, 0.2);
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-text-dark antialiased;
+  }
+}
+
+.shadow-soft {
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
