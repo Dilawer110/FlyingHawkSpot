@@ -192,76 +192,152 @@ export default function App() {
     try {
       const pres = new pptxgen();
       
-      // Title Slide
-      let slide = pres.addSlide();
-      slide.background = { fill: '1C3D7A' };
-      slide.addText('HawkSpot Field Report', {
-        x: 0, y: '40%', w: '100%', align: 'center',
-        fontSize: 44, bold: true, color: 'FFFFFF'
+      // Define Wide Layout as requested (13.33 x 7.5 inches)
+      pres.defineLayout({ name: 'CUSTOM_WIDE', width: 13.33, height: 7.5 });
+      pres.layout = 'CUSTOM_WIDE';
+      
+      const SLIDE_W = 13.33; 
+      const SLIDE_H = 7.5; 
+      const HEADER_H = 1.05; 
+      const GAP = 0.14; 
+      const PAD = 0.14; 
+      const CONTENT_Y = HEADER_H + PAD;
+      const CONTENT_H = SLIDE_H - CONTENT_Y - PAD;
+      const CONTENT_W = SLIDE_W - PAD * 2;
+
+      // Helper for fitContain strategy
+      const fitContain = (imgW: number, imgH: number, cellX: number, cellY: number, cellW: number, cellH: number) => {
+        const imgAR = imgW / imgH;
+        const cellAR = cellW / cellH;
+        let w, h;
+        if (imgAR >= cellAR) {
+          w = cellW;
+          h = cellW / imgAR;
+        } else {
+          h = cellH;
+          w = cellH * imgAR;
+        }
+        const x = cellX + (cellW - w) / 2;
+        const y = cellY + (cellH - h) / 2;
+        return { x, y, w, h };
+      };
+
+      // Helper for dimensions
+      const getImageDims = (url: string): Promise<{w: number, h: number}> => {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ w: img.width, h: img.height });
+          img.onerror = () => resolve({ w: 4, h: 3 });
+          img.src = url;
+        });
+      };
+
+      // Title Slide Design
+      let titleSlide = pres.addSlide();
+      titleSlide.background = { fill: '0F172A' };
+      
+      titleSlide.addText('STANDS & POSM DEPLOYMENT', {
+        x: 0, y: '35%', w: '100%', align: 'center',
+        fontSize: 44, bold: true, color: 'FFFFFF', fontFace: 'Calibri'
       });
-      slide.addText('Execution Evidence & Shop Displays', {
-        x: 0, y: '55%', w: '100%', align: 'center',
-        fontSize: 20, color: 'FFFFFF'
+      
+      titleSlide.addShape(pres.ShapeType.line, {
+        x: 4.66, y: '48%', w: 4, h: 0, line: { color: 'FFFFFF', width: 2 }
       });
 
-      // Content Slides
+      titleSlide.addText('Bunnys Snacks Division', {
+        x: 0, y: '55%', w: '100%', align: 'center',
+        fontSize: 22, color: 'FFFFFF', fontFace: 'Calibri', italic: true
+      });
+
       const selectedSubmissions = submissions.filter(s => selectedSubmissionIds.has(s.id));
-      
+      const grids: Record<number, {c: number, r: number}> = { 
+        1: {c:1, r:1}, 2: {c:2, r:1}, 3: {c:3, r:1}, 
+        4: {c:2, r:2}, 5: {c:3, r:2}, 6: {c:3, r:2} 
+      };
+
       for (const sub of selectedSubmissions) {
         const subPhotos = photosMap[sub.id] || [];
-        let photoSlide = pres.addSlide();
         
-        // Header
-        photoSlide.addShape(pres.ShapeType.rect, {
-          x: 0, y: 0, w: '100%', h: 0.8, fill: { color: '1C3D7A' }
-        });
-        photoSlide.addText(sub.shop_name, {
-          x: 0.5, y: 0.15, w: '90%', fontSize: 20, bold: true, color: 'FFFFFF'
-        });
-        photoSlide.addText(`${sub.area} · ${sub.distributor} · ${new Date(sub.submitted_at).toLocaleDateString()}`, {
-          x: 0.5, y: 0.45, w: '90%', fontSize: 11, color: 'FFFFFF'
-        });
+        if (subPhotos.length === 0) {
+          let emptySlide = pres.addSlide();
+          emptySlide.background = { fill: 'F8FAFC' };
+          emptySlide.addShape(pres.ShapeType.rect, { x: 0, y: 0, w: SLIDE_W, h: HEADER_H, fill: { color: '0F172A' } });
+          emptySlide.addText(sub.shop_name.toUpperCase(), { x: PAD, y: 0.2, fontSize: 22, bold: true, color: 'FFFFFF', fontFace: 'Calibri' });
+          emptySlide.addText('NO VISUAL DEPLOYMENT EVIDENCE RECORDED', { x: 0, y: '50%', w: '100%', align: 'center', color: '999999', italic: true, fontSize: 14 });
+          continue;
+        }
 
-        // Photos Layout
-        if (subPhotos.length > 0) {
-          subPhotos.forEach((p, idx) => {
-            // 2 rows, 3 columns layout
-            const col = idx % 3;
-            const row = Math.floor(idx / 3);
-            const xPos = col * 3.2 + 0.2;
-            const yPos = row * 3.0 + 1.0;
+        const MAX_PER_SLIDE = 6;
+        for (let i = 0; i < subPhotos.length; i += MAX_PER_SLIDE) {
+          const chunk = subPhotos.slice(i, i + MAX_PER_SLIDE);
+          const isContinuation = i > 0;
+          
+          let slide = pres.addSlide();
+          slide.background = { fill: 'F8FAFC' };
+          
+          // Professional Header Bar
+          slide.addShape(pres.ShapeType.rect, {
+            x: 0, y: 0, w: SLIDE_W, h: HEADER_H, fill: { color: '0F172A' }
+          });
+          
+          slide.addText(`${sub.shop_name.toUpperCase()}${isContinuation ? ' (CONT.)' : ''}`, {
+            x: PAD, y: 0.2, w: '80%', fontSize: 22, bold: true, color: 'FFFFFF', fontFace: 'Calibri'
+          });
+          
+          slide.addText(`${sub.area.toUpperCase()}  |  ${sub.distributor.toUpperCase()}`, {
+            x: PAD, y: 0.6, w: '80%', fontSize: 12, color: 'FFFFFF', fontFace: 'Calibri'
+          });
+
+          // Photos Grid Positioning
+          const count = chunk.length;
+          const G = grids[count] || grids[6];
+          const cellW = (CONTENT_W - GAP * (G.c - 1)) / G.c;
+          const cellH = (CONTENT_H - GAP * (G.r - 1)) / G.r;
+
+          for (let j = 0; j < chunk.length; j++) {
+            const p = chunk[j];
+            const col = j % G.c;
+            const row = Math.floor(j / G.c);
+            const cellX = PAD + col * (cellW + GAP);
+            const cellY = CONTENT_Y + row * (cellH + GAP);
+
+            const imgUrl = p.public_url.startsWith('http') ? `/api/proxy-image?url=${encodeURIComponent(p.public_url)}` : p.public_url;
             
-          try {
-            photoSlide.addImage({
-              path: p.public_url,
-              sizing: { type: 'contain', w: 3.0, h: 2.2, x: xPos, y: yPos }
-            });
-            photoSlide.addText(p.slot_label || `Photo ${idx+1}`, {
-              x: xPos, y: yPos + 2.3, w: 3.0, align: 'center', fontSize: 10, color: '666666'
-            });
-          } catch (imgErr) {
-              console.warn(`Could not add image ${idx} for ${sub.shop_name}:`, imgErr);
+            try {
+              const dims = await getImageDims(imgUrl);
+              const pos = fitContain(dims.w, dims.h, cellX, cellY, cellW, cellH);
+
+              slide.addImage({
+                path: imgUrl,
+                x: pos.x, y: pos.y, w: pos.w, h: pos.h
+              });
+              
+              // Soft border
+              slide.addShape(pres.ShapeType.rect, {
+                x: pos.x, y: pos.y, w: pos.w, h: pos.h, line: { color: 'DDDDDD', width: 0.5 }
+              });
+            } catch (imgErr) {
+              console.warn(`Export error for ${sub.shop_name}:`, imgErr);
             }
-          });
-        } else {
-          photoSlide.addText('No photos available for this entry', {
-            x: 0, y: '50%', w: '100%', align: 'center', color: '999999'
-          });
+          }
         }
       }
 
-      // Thank You
-      let thankSlide = pres.addSlide();
-      thankSlide.background = { fill: '1C3D7A' };
-      thankSlide.addText('Thank You', {
+      // Closing Slide
+      let endSlide = pres.addSlide();
+      endSlide.background = { fill: '0F172A' };
+      endSlide.addText('END OF REPORT', {
         x: 0, y: '45%', w: '100%', align: 'center',
-        fontSize: 36, bold: true, color: 'FFFFFF'
+        fontSize: 32, bold: true, color: 'FFFFFF', fontFace: 'Calibri', charSpacing: 5
       });
 
-      await pres.writeFile({ fileName: `HawkSpot_Report_${new Date().getTime()}.pptx` });
+      const fileName = `HawkSpot_Executive_Summary_${new Date().getTime()}.pptx`;
+      await pres.writeFile({ fileName });
+      alert(`Executive Summary generated: ${fileName}`);
     } catch (err: any) {
-      console.error('PPT Export Error:', err);
-      alert('Failed to generate Power Point: ' + (err.message || 'Unknown error'));
+      console.error('PPT Error:', err);
+      alert('PPT Generation Failed: ' + (err.message || 'Check console'));
     } finally {
       setLoading(false);
     }
