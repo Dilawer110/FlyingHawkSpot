@@ -1,20 +1,25 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# FlyingHawkSpot
 
-# Run and deploy your AI Studio app
+A HawkSpot field-tracking application for recording retail execution and photo evidence.
 
-This contains everything you need to run your app locally.
+## What is in the project
 
-View your app in AI Studio: https://ai.studio/apps/65862c52-c23c-4e8a-b2b7-0e69ef8625cc
+- Supabase-based sign-in and profile handling
+- Create, review, filter and manage field submissions
+- Shop, area, city, distributor and channel details
+- Five photo-evidence slots per submission
+- Report/export dependencies and a configuration-check screen
+- React, TypeScript and Vite front end, with a small TypeScript server entry point
 
-## Run Locally
+## Current progress
 
-**Prerequisites:**  Node.js
+The submission form, dashboard and photo-evidence workflow are present in the source. The app requires valid Supabase configuration for authentication and shared records. Verify the deployment, storage policies and export path before production use.
 
+## Run locally
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```sh
+npm install
+npm run dev
+```
+
+Set the Supabase settings expected by `src/supabase.ts` before signing in.
